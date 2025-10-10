@@ -19,6 +19,7 @@
 </p>
 
 SQLumAI is an invisible proxy for Microsoft SQL Server with out‑of‑band AI insights.
+Author: Johan Caripson
 
 For non‑technical readers
 - What it does: Watches data flowing to SQL Server and helps improve data quality – without slowing anything down.
