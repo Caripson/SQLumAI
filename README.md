@@ -18,7 +18,7 @@
     <br/>
 </p>
 
-SQLumAI is an invisible proxy for Microsoft SQL Server with out‑of‑band AI insights.
+## SQLumAI is an invisible proxy for Microsoft SQL Server with out‑of‑band AI insights.
 
 Author: Johan Caripson
 
