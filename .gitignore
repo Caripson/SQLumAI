@@ -21,6 +21,7 @@ venv/
 # Build/Dist
 build/
 dist/
+site/
 *.egg-info/
 
 # Project data/outputs
