@@ -1,22 +1,59 @@
-site_name: SQLumAI Docs
+site_name: SQLumAI
+site_url: https://caripson.github.io/SQLumAI/
+site_description: SQLumAI is an open-source proxy for Microsoft SQL Server. Observe data quality in dry-run mode, review rule decisions, and enforce approved policies.
+site_author: Johan Caripson
+repo_url: https://github.com/Caripson/SQLumAI
+repo_name: Caripson/SQLumAI
 theme:
   name: material
+  custom_dir: overrides
+  font: false
+  favicon: assets/favicon.png
+  icon:
+    logo: material/database-outline
+    repo: fontawesome/brands/github
+  palette:
+    primary: black
+    accent: green
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+extra_css:
+  - assets/site.css
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 nav:
   - Home: index.md
-  - Architecture: architecture.md
-  - MVPs: mvp.md
-  - Enforcement: ENFORCEMENT.md
-  - How-To: howto-reports.md
-  - Integration: howto-integration.md
-  - Examples: examples.md
-  - High Availability: ha.md
-  - QA Checklist: qa-checklist.md
-  - Test Strategy: test-strategy.md
-  - Metrics Dashboard: metrics-dashboard.md
-  - Benchmarks: benchmarks.md
-  - Dry-Run JSON: dryrun-json.md
-  - Dry-Run Chart: dryrun-chart.md
-  - LLM Providers: llm-providers.md
-  - Insights: insights.md
-  - Release: release.md
+  - Get started:
+      - Quickstart: howto-integration.md
+      - Examples: examples.md
+      - Best practices: best-practices.md
+  - Understand SQLumAI:
+      - Architecture: architecture.md
+      - Capabilities: mvp.md
+      - Enforcement: ENFORCEMENT.md
+      - TDS parser: tds-parser.md
+      - RPC builder: rpc-builder.md
+  - Operate:
+      - Reports: howto-reports.md
+      - Metrics dashboard: metrics-dashboard.md
+      - Dry-run JSON: dryrun-json.md
+      - Dry-run chart: dryrun-chart.md
+      - Insights: insights.md
+      - LLM providers: llm-providers.md
+      - High availability: ha.md
+  - Contribute:
+      - QA checklist: qa-checklist.md
+      - Test strategy: test-strategy.md
+      - Benchmarks: benchmarks.md
+      - Release process: release.md
+      - Release notes: RELEASE_NOTES.md
 docs_dir: docs

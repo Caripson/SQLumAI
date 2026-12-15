@@ -1,99 +1,80 @@
-# How-To: Run Integration Stack Locally
+# Get started with SQLumAI
 
-This guide shows how to start SQL Server + proxy, send a few queries, and verify metrics.
+Start the demo stack, run a query through the proxy, and open the dry-run dashboard. To try the rule engine without SQL Server, [replay the included sample events](examples.md).
 
-## Prerequisites
-- Docker and Docker Compose
-- Port 1433 (SQL Server), 61433 (proxy), 8080 (API) available
+## 1. Start the demo stack
 
-## Start the stack
+You need Git, Docker with Compose, and a SQL Server client for the query step. The Compose stack uses host ports `1433`, `61433`, `8080`, and `11434`.
+
+Microsoft supports the SQL Server container on x86-64 Linux. If you're working on an ARM machine, use a supported Docker host or try the [sample replay](examples.md). See the [SQL Server Docker quickstart](https://learn.microsoft.com/sql/linux/install-upgrade/quickstart-install-docker).
+
+Use the bundled stack on a trusted development machine. It publishes its service ports and uses a sample SQL Server password defined in [compose.yml](https://github.com/Caripson/SQLumAI/blob/main/compose.yml). The proxy starts in `ENFORCEMENT_MODE=log`.
+
 ```bash
+git clone https://github.com/Caripson/SQLumAI.git
+cd SQLumAI
 docker compose up -d --build
-curl http://localhost:8080/healthz  # should return {"status":"ok"}
+curl --fail http://localhost:8080/healthz
 ```
 
-The proxy listens on `localhost:61433`; the API is at `http://localhost:8080`.
+Wait for SQL Server to initialize. The health endpoint returns `"status":"ok"` when the proxy API is up. Run `docker compose ps` or `docker compose logs mssql proxy` to check startup.
 
-## Enable LLM via Ollama
-- The stack includes an `ollama` service. The proxy is configured with `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.2`, `LLM_ENDPOINT=http://ollama:11434`.
-- First run pulls the model: `docker exec ollama ollama run llama3.2 -p "hi"`.
-- Generate an LLM summary: `docker exec proxy python scripts/llm_summarize_profiles.py` (ensure profiles exist under `data/aggregations/field_profiles.json`).
+## 2. Connect through the proxy
 
-## Create sample DB objects
-Use the SQL Server container’s `sqlcmd`:
+Point SQL Server Management Studio, `sqlcmd`, or your application at `localhost,61433` and use database `master`. For the bundled demo, use SQL authentication with user `sa` and the sample password from the Compose file.
+
+```sql
+SELECT 1 AS proxy_connection_ok;
+```
+
+The result confirms that the connection and query made it through the proxy. Use the same drivers and encryption configuration as your applications in a pilot. The parser needs readable TDS payloads to inspect traffic. See the [TDS parser scope](tds-parser.md) and [development TLS setup](https://github.com/Caripson/SQLumAI/blob/main/CERTS_README.md).
+
+## 3. Inspect rules and decisions
+
+- Open [Rules UI](http://localhost:8080/rules/ui) to browse the bundled rules and use **Test Decision** to evaluate an example event.
+- Open the [dry-run dashboard](http://localhost:8080/dryrun.html) to review recorded decisions by rule, action, and UTC date.
+- Open [Metrics](http://localhost:8080/metrics.html) to review counters. An empty decision view can occur before inspectable traffic reaches the proxy.
+
 ```bash
-docker exec mssql /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'Your_strong_Pa55' -Q "CREATE DATABASE demo; USE demo; CREATE TABLE T(Id INT, Phone NVARCHAR(32)); CREATE PROC dbo.Upd @Id INT, @Phone NVARCHAR(32) AS BEGIN UPDATE T SET Phone=@Phone WHERE Id=@Id; END; INSERT INTO T VALUES (1,'0701234567');"
+curl --fail http://localhost:8080/metrics
+curl --fail "http://localhost:8080/dryrun.json?date=$(date -u +%F)"
 ```
 
-## Send traffic via the proxy
+To exercise a supported column rule with sample data, run the following in a fresh demo database through the proxy. The bundled `example-1` rule targets `dbo.Customers.Phone`.
+
+```sql
+CREATE TABLE dbo.Customers (Phone NVARCHAR(32));
+INSERT INTO dbo.Customers (Phone) VALUES ('070 123 45 67');
+SELECT Phone FROM dbo.Customers;
+```
+
+In log mode, the stored value stays as submitted. When the proxy can inspect the batch, check the dashboard for the proposed correction.
+
+## Add Extended Events and reports
+
+Generate a ring-buffer session definition with the API, then review and run the SQL on your development SQL Server. Use `mode=file` for a file target.
+
 ```bash
-# Select and call the stored proc through the proxy (service name 'proxy' inside compose network)
-docker exec mssql /opt/mssql-tools/bin/sqlcmd -S proxy,61433 -U sa -P 'Your_strong_Pa55' -Q "USE demo; SELECT COUNT(*) FROM T; EXEC dbo.Upd 1, '0707654321'; SELECT TOP 1 Phone FROM T WHERE Id=1;"
+curl --fail -X POST 'http://localhost:8080/xevents/setup?mode=ring' \
+  | jq -r .sql > create_xevents.generated.sql
 ```
 
-## Verify metrics
+You can also generate the script locally with `python3 scripts/setup_xevents.py`. Follow the [reports guide](howto-reports.md) to read events and build field profiles.
+
+The demo Compose stack includes a local Ollama service. If you have generated `data/aggregations/field_profiles.json` on the host, copy it into the proxy container and generate a summary.
+
 ```bash
-curl -s http://localhost:8080/metrics | jq .
-# Expect keys like: rpc_seen, allowed/autocorrect_suggested/blocks etc.
+docker compose exec -T ollama ollama pull llama3.2
+docker compose exec -T proxy mkdir -p data/aggregations
+docker compose cp data/aggregations/field_profiles.json proxy:/app/data/aggregations/field_profiles.json
+docker compose exec -T proxy python scripts/llm_summarize_profiles.py
+docker compose cp proxy:/app/reports ./reports
 ```
 
-To see dry‑run aggregates for today:
-```bash
-DAY=$(date -u +%F)
-curl -s "http://localhost:8080/dryrun.json?date=$DAY" | jq .
-```
+See [LLM providers](llm-providers.md) for configuration. You can also ask `POST /rules/suggest` for a draft rule from plain text. Review and test the draft before adding it through the Rules API.
 
-## Toggle enforcement
-- By default, `ENFORCEMENT_MODE=log` (dry‑run, non‑blocking).
-- To enforce locally, either:
-  - Set `ENFORCEMENT_MODE=enforce` in `.env` and restart, or
-  - Use an override file: `docker compose -f compose.yml -f compose.ci.yml up -d` (see compose.ci.yml for example settings).
+## Move beyond the demo
 
-Tip: Visit `http://localhost:8080/metrics.html` and `http://localhost:8080/dryrun.html` for a quick HTML view.
+Use the [rollout checklist](best-practices.md) before enabling enforcement. The base Compose file sets `ENFORCEMENT_MODE=log` directly. To change it, supply a Compose override and recreate the proxy service. The repository's `compose.ci.yml` is an example for integration testing.
 
-## Manage rules via UI and API
-- Minimal UI: open `http://localhost:8080/rules/ui` to browse and skapa regler. Använd testpanelen för att simulera ett beslut mot nuvarande regler.
-- API exempel (CRUD):
-```bash
-curl -s -X POST http://localhost:8080/rules \
-  -H 'Content-Type: application/json' \
-  -d '{"id":"no-null-email","target":"column","selector":"dbo.Users.Email","action":"block","reason":"Email required","confidence":1.0}'
-curl -s http://localhost:8080/rules | jq .
-```
-
-## XEvents setup (guided)
-Hämta en färdig SQL‑session för Extended Events via API:
-```bash
-curl -s -X POST "http://localhost:8080/xevents/setup?mode=ring" | jq -r .sql > create_xevents.generated.sql
-# Kör i SQL Server (via SSMS/sqlcmd) för att skapa/startera sessionen
-```
-Alternativt generera lokalt:
-```bash
-python scripts/setup_xevents.py > scripts/create_xevents.generated.sql
-```
-
-## Rule suggestion from natural language
-Låt API föreslå en regel från klartext (ingen auto‑apply):
-```bash
-curl -s -X POST http://localhost:8080/rules/suggest \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"Email måste vara obligatorisk"}' | jq .
-```
-
-## Simulation with example events
-Kör en torrkörning på exempeldata:
-```bash
-make simulate INPUT=examples/events-sample.jsonl
-```
-Se även fler detaljer i `docs/examples.md`.
-
-## SELECT‑analys och drift
-- `scripts/aggregate_profiles.py` skriver även statistik för SELECT (t.ex. antal `SELECT *` per tabell). `scripts/generate_daily_report.py` tar med en sektion “SELECT Analysis”.
-- Enkel null‑drift rapporteras om en tidigare snapshot finns i `data/aggregations/field_profiles.prev.json`.
-
-## Secrets
-Sätt `SECRET_PROVIDER=env|file` och läs hemligheter via `src/runtime/secrets.py`. Exempel (file):
-```bash
-export SECRET_PROVIDER=file
-export SQL_PASSWORD_FILE=/run/secrets/sql_password
-```
+Stop the demo stack with `docker compose down`. The bundled stack does not mount a volume for SQL Server data, so keep any data you want to retain in a separate backup.

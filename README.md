@@ -93,7 +93,8 @@ flowchart LR
 - See `docs/ENFORCEMENT.md` for current scope, limitations, and roadmap.
 
 Docs
-- Browse docs in `docs/` or serve with `mkdocs serve`.
+- Start with the [SQLumAI documentation site](https://caripson.github.io/SQLumAI/) for the quickstart and rollout guide.
+- Preview the site locally with `python3 -m pip install -r requirements-docs.txt` and `make docs-serve`.
 - MVPs: `docs/mvp.md`  |  Enforcement: `docs/ENFORCEMENT.md`  |  TDS Support: `docs/tds-parser.md`  |  Architecture: `docs/architecture.md` | HA: `docs/ha.md`
 - LLM config/providers: `docs/llm-providers.md`  |  Insights: `docs/insights.md`
 - Reports/Integration: `docs/howto-reports.md`, `docs/howto-integration.md`

@@ -1,0 +1,199 @@
+{% macro icon(name) -%}
+  <span class="icon" aria-hidden="true">{% include ".icons/" ~ name ~ ".svg" %}</span>
+{%- endmacro %}
+{% set description = config.site_description %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQLumAI · Data quality for SQL Server</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ config.site_url }}">
+  <link rel="icon" href="{{ config.theme.favicon | url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SQLumAI">
+  <meta property="og:title" content="SQLumAI · Data quality for SQL Server">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ config.site_url }}">
+  <meta property="og:image" content="{{ config.site_url }}assets/database-hero.webp">
+  <meta property="og:image:alt" content="A graphite database stack intersected by a green data plane">
+  <link rel="stylesheet" href="{{ 'assets/site.css' | url }}">
+  <script src="{{ 'assets/home.js' | url }}" defer></script>
+</head>
+<body class="landing">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="wordmark" href="{{ './' | url }}">
+        {{ icon('material/database-outline') }} SQLumAI
+      </a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="#architecture">How it works</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#best-practices">Best practices</a>
+        <a href="#docs">Docs</a>
+      </nav>
+      <a class="github-link" href="{{ config.repo_url }}">
+        {{ icon('fontawesome/brands/github') }} GitHub
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot"></span> Open source · Microsoft SQL Server</p>
+          <h1 id="hero-title">Catch bad data <span>at the source.</span></h1>
+          <p class="hero-intro">SQLumAI sits between your applications and SQL Server. See what your data-quality rules would change, then enforce them on the traffic you’ve tested.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#quickstart">Get started {{ icon('material/arrow-right') }}</a>
+            <a class="button secondary" href="#architecture">See how it works</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="{{ 'assets/database-hero.webp' | url }}" width="1440" height="960" alt="" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <div class="feature-bar">
+      <ul class="wrap features" aria-label="SQLumAI capabilities">
+        <li>
+          {{ icon('material/chart-timeline-variant') }}
+          <div><strong>Dry-run by default</strong><span>Review decisions before changing writes.</span></div>
+        </li>
+        <li>
+          {{ icon('material/source-branch') }}
+          <div><strong>Deterministic rules</strong><span>Allow, correct, or block supported traffic.</span></div>
+        </li>
+        <li>
+          {{ icon('material/server') }}
+          <div><strong>Optional local AI</strong><span>Summarize field profiles with Ollama.</span></div>
+        </li>
+      </ul>
+    </div>
+
+    <section class="wrap section" id="architecture" aria-labelledby="architecture-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h2 id="architecture-title">One proxy. Two paths.</h2>
+        </div>
+        <p>Inline rules evaluate supported SQL traffic. A background pipeline turns SQL Server Extended Events into profiles, reports, and optional AI summaries.</p>
+      </div>
+      <div class="topology">
+        <div class="flow">
+          <h3 class="eyebrow"><span class="status-dot"></span> Query traffic</h3>
+          <ol class="flow-nodes">
+            <li>{{ icon('material/console') }} Applications &amp; ETL</li>
+            <li class="flow-proxy">{{ icon('material/lan') }} SQLumAI proxy</li>
+            <li>{{ icon('material/database-outline') }} SQL Server</li>
+          </ol>
+        </div>
+        <div class="flow analysis-flow">
+          <h3 class="eyebrow"><span class="status-dot"></span> Background analysis</h3>
+          <ol class="flow-nodes">
+            <li>{{ icon('material/database-outline') }} SQL Server Extended Events</li>
+            <li>{{ icon('material/chart-box-outline') }} Field profiles</li>
+            <li>{{ icon('material/book-open-variant-outline') }} Reports &amp; optional AI</li>
+          </ol>
+        </div>
+      </div>
+      <a class="text-link" href="{{ 'architecture/' | url }}">Explore the architecture {{ icon('material/arrow-right') }}</a>
+    </section>
+
+    <section class="quickstart" id="quickstart" aria-labelledby="quickstart-title">
+      <div class="wrap section quickstart-inner">
+        <div>
+          <p class="eyebrow">Quickstart</p>
+          <h2 id="quickstart-title">Run it locally.</h2>
+          <p>Start the demo with Docker Compose on a trusted development machine. You’ll get SQL Server, the proxy in dry-run mode, and a management API.</p>
+          <dl class="ports">
+            <div><dt>SQL Server via the proxy</dt><dd><code>localhost:61433</code></dd></div>
+            <div><dt>Management API</dt><dd><code>localhost:8080</code></dd></div>
+          </dl>
+          <a class="text-link" href="{{ 'howto-integration/' | url }}">Run your first query {{ icon('material/arrow-right') }}</a>
+        </div>
+        <div class="terminal-area">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <span>{{ icon('material/console') }} Terminal</span>
+              <button type="button" class="copy-button" data-copy="quickstart-code" hidden>
+                {{ icon('material/clipboard-outline') }} <span aria-live="polite">Copy</span>
+              </button>
+            </div>
+            <pre><code id="quickstart-code">git clone https://github.com/Caripson/SQLumAI.git
+cd SQLumAI
+docker compose up -d --build
+curl --fail http://localhost:8080/healthz</code></pre>
+          </div>
+          <p class="terminal-note">Wait for SQL Server to initialize before checking the API.</p>
+          <a class="text-link" href="{{ 'examples/' | url }}">Try sample events without Docker {{ icon('material/arrow-right') }}</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section rollout" id="best-practices" aria-labelledby="rollout-title">
+      <div class="rollout-copy">
+        <p class="eyebrow">Best practices</p>
+        <h2 id="rollout-title">Roll out rules with care.</h2>
+        <ol class="checklist">
+          <li><div><h3>Observe a staging workload</h3><p>Keep dry-run on and test with your application’s driver and TLS settings.</p></div></li>
+          <li><div><h3>Review a narrowly scoped rule</h3><p>Replay clean and invalid inputs, then review real dry-run decisions.</p></div></li>
+          <li><div><h3>Protect logs and captures</h3><p>Limit access and redact sensitive fields before sharing artifacts.</p></div></li>
+          <li><div><h3>Enforce, monitor, and rehearse rollback</h3><p>Start with a small pilot and verify that you can return to log mode.</p></div></li>
+        </ol>
+        <a class="text-link" href="{{ 'best-practices/' | url }}">Read the rollout checklist {{ icon('material/arrow-right') }}</a>
+      </div>
+      <img class="rollout-art" src="{{ 'assets/rollout.webp' | url }}" width="1050" height="700" alt="" loading="lazy">
+    </section>
+
+    <section class="docs-section" id="docs" aria-labelledby="docs-title">
+      <div class="wrap section">
+        <div class="section-heading">
+          <div><h2 id="docs-title">Documentation</h2></div>
+          <a class="text-link" href="{{ 'howto-integration/' | url }}">Browse all docs {{ icon('material/arrow-right') }}</a>
+        </div>
+        <div class="docs-grid">
+          <a class="doc-card" href="{{ 'ENFORCEMENT/' | url }}">
+            <div>{{ icon('material/shield-check-outline') }} {{ icon('material/arrow-top-right') }}</div>
+            <h3>Rules &amp; enforcement</h3>
+            <p>Understand actions, thresholds, and parser limits.</p>
+          </a>
+          <a class="doc-card" href="{{ 'metrics-dashboard/' | url }}">
+            <div>{{ icon('material/chart-box-outline') }} {{ icon('material/arrow-top-right') }}</div>
+            <h3>Metrics &amp; dashboards</h3>
+            <p>Track proxy activity with Prometheus and Grafana.</p>
+          </a>
+          <a class="doc-card" href="{{ 'howto-reports/' | url }}">
+            <div>{{ icon('material/book-open-variant-outline') }} {{ icon('material/arrow-top-right') }}</div>
+            <h3>Data-quality reports</h3>
+            <p>Build profiles and review dry-run decisions.</p>
+          </a>
+          <a class="doc-card" href="{{ 'llm-providers/' | url }}">
+            <div>{{ icon('material/server') }} {{ icon('material/arrow-top-right') }}</div>
+            <h3>LLM providers</h3>
+            <p>Run Ollama locally or configure a compatible endpoint.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a class="wordmark" href="{{ './' | url }}">{{ icon('material/database-outline') }} SQLumAI</a>
+        <p>Developed by Johan Caripson</p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <a href="{{ config.repo_url }}">GitHub</a>
+        <a href="{{ config.repo_url }}/releases">Releases</a>
+        <a href="{{ config.repo_url }}/blob/main/LICENSE">MIT license</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
